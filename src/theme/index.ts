@@ -32,10 +32,10 @@ export const COLORS = {
     utilities: '#06b6d4',      // Cyan
     entertainment: '#ec4899',  // Pink
     healthcare: '#14b8a6',     // Teal
-    shopping: '#f97316',       // Orange
+    shopping: '#a855f7',       // Purple
     // Income categories
     salary: '#10b981',         // Green
-    freelance: '#8b5cf6',      // Purple
+    freelance: '#8b5cf6',      // Violet
     investment: '#3b82f6',     // Blue
     other: '#6b7280',          // Gray
   },
