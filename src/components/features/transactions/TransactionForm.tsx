@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Modal } from 'react-native';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, TRANSACTION_TYPES } from '@/constants';
 
@@ -17,6 +17,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const [type, setType] = useState(initialData?.type || TRANSACTION_TYPES.EXPENSE);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [category, setCategory] = useState(initialData?.category || '');
   const [description, setDescription] = useState(initialData?.description || '');
@@ -72,6 +73,48 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     if (!category) return 'Select a category';
     const selected = categories.find(cat => cat.id === category);
     return selected ? `${selected.icon} ${selected.label}` : 'Select a category';
+  };
+
+  const formatDateDisplay = (dateString: string) => {
+    const [year, month, day] = dateString.split('-');
+    return `${day}/${month}/${year}`;
+  };
+
+  const handleDateSelect = (selectedDate: Date) => {
+    const year = selectedDate.getFullYear();
+    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const day = String(selectedDate.getDate()).padStart(2, '0');
+    setDate(`${year}-${month}-${day}`);
+    setShowDatePicker(false);
+  };
+
+  const generateCalendarDays = () => {
+    const currentDate = new Date(date);
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+    
+    const days: (Date | null)[] = [];
+    
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+    
+    for (let day = 1; day <= daysInMonth; day++) {
+      days.push(new Date(year, month, day));
+    }
+    
+    return days;
+  };
+
+  const changeMonth = (direction: number) => {
+    const currentDate = new Date(date);
+    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1);
+    setDate(newDate.toISOString().split('T')[0]);
   };
 
   return (
@@ -199,14 +242,83 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           {/* Date */}
           <View style={styles.field}>
             <Text style={styles.label}>Date</Text>
-            <TextInput
-              style={styles.input}
-              value={date}
-              onChangeText={setDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={COLORS.text.light}
-            />
+            <TouchableOpacity
+              style={styles.dropdown}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <Text style={styles.dropdownText}>{formatDateDisplay(date)}</Text>
+              <Text style={styles.dateIcon}>📅</Text>
+            </TouchableOpacity>
           </View>
+
+          {/* Date Picker Modal */}
+          <Modal
+            visible={showDatePicker}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setShowDatePicker(false)}
+          >
+            <TouchableOpacity
+              style={styles.modalOverlay}
+              activeOpacity={1}
+              onPress={() => setShowDatePicker(false)}
+            >
+              <TouchableOpacity 
+                style={styles.datePickerContainer} 
+                activeOpacity={1}
+                onPress={() => {}}
+              >
+                <View style={styles.datePickerHeader}>
+                  <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.monthButton}>
+                    <Text style={styles.monthButtonText}>◀</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.monthYearText}>
+                    {new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  </Text>
+                  <TouchableOpacity onPress={() => changeMonth(1)} style={styles.monthButton}>
+                    <Text style={styles.monthButtonText}>▶</Text>
+                  </TouchableOpacity>
+                </View>
+                
+                <View style={styles.weekDaysRow}>
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                    <Text key={day} style={styles.weekDayText}>{day}</Text>
+                  ))}
+                </View>
+                
+                <View style={styles.calendarGrid}>
+                  {generateCalendarDays().map((day, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={[
+                        styles.calendarDay,
+                        !day && styles.emptyDay,
+                        day && day.toISOString().split('T')[0] === date && styles.selectedDay,
+                      ]}
+                      onPress={() => day && handleDateSelect(day)}
+                      disabled={!day}
+                    >
+                      {day && (
+                        <Text style={[
+                          styles.calendarDayText,
+                          day.toISOString().split('T')[0] === date && styles.selectedDayText,
+                        ]}>
+                          {day.getDate()}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                
+                <TouchableOpacity
+                  style={styles.closeDatePickerButton}
+                  onPress={() => setShowDatePicker(false)}
+                >
+                  <Text style={styles.closeDatePickerText}>Close</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
 
           {/* Actions */}
           <View style={styles.actions}>
@@ -318,6 +430,92 @@ const styles = StyleSheet.create({
   categoryDropdownIcon: {
     fontSize: 20,
     marginRight: SPACING.sm,
+  },
+  dateIcon: {
+    fontSize: 20,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  datePickerContainer: {
+    backgroundColor: COLORS.background,
+    borderRadius: LAYOUT.borderRadius.lg,
+    padding: SPACING.lg,
+    width: '90%',
+    maxWidth: 400,
+    ...LAYOUT.shadow.lg,
+  },
+  datePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+  monthButton: {
+    padding: SPACING.sm,
+  },
+  monthButtonText: {
+    fontSize: TYPOGRAPHY.fontSize.lg,
+    color: COLORS.primary,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+  },
+  monthYearText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.primary,
+  },
+  weekDaysRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: SPACING.sm,
+  },
+  weekDayText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.secondary,
+    width: '14.28%',
+    textAlign: 'center',
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  calendarDay: {
+    width: '14.28%',
+    aspectRatio: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.xs,
+  },
+  emptyDay: {
+    opacity: 0,
+  },
+  selectedDay: {
+    backgroundColor: COLORS.primary,
+    borderRadius: LAYOUT.borderRadius.md,
+  },
+  calendarDayText: {
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    color: COLORS.text.primary,
+  },
+  selectedDayText: {
+    color: COLORS.text.inverse,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+  },
+  closeDatePickerButton: {
+    marginTop: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.border,
+    borderRadius: LAYOUT.borderRadius.md,
+    alignItems: 'center',
+  },
+  closeDatePickerText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.primary,
   },
   errorText: {
     fontSize: TYPOGRAPHY.fontSize.xs,
