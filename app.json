@@ -13,7 +13,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.personalwalletmanager.app"
+      "bundleIdentifier": "com.personalwalletmanager.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +28,18 @@
     "web": {
       "bundler": "metro"
     },
-    "plugins": [],
-    "platforms": ["ios", "android", "web"]
+    "plugins": [
+      "./plugins/withXcode15Fix"
+    ],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "7e335d92-358a-413f-b274-56233ea8f1d6"
+      }
+    }
   }
 }

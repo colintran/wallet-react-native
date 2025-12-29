@@ -71,6 +71,7 @@ yarn-error.log
 .expo-shared/
 dist/
 web-build/
+ios/
 
 # Environment variables
 .env

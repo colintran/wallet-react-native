@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Dimensions, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 
 interface MonthlyData {
@@ -13,6 +13,8 @@ interface MonthlyBarChartProps {
 }
 
 export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
+  const [hoveredBar, setHoveredBar] = useState<{ index: number; type: 'income' | 'expense' } | null>(null);
+
   if (!data || data.length === 0) {
     return (
       <View style={styles.emptyContainer}>
@@ -62,10 +64,24 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
 
                 return (
                   <View key={index} style={styles.barGroup}>
+                    {/* Tooltip positioned above the group */}
+                    {hoveredBar?.index === index && (
+                      <View style={[
+                        styles.tooltip,
+                        { bottom: hoveredBar.type === 'income' ? incomeHeight + 210 : expenseHeight + 210 }
+                      ]}>
+                        <Text style={styles.tooltipText}>
+                          {hoveredBar.type === 'income' 
+                            ? `Income: €${item.income.toFixed(0)}` 
+                            : `Expense: €${item.expense.toFixed(0)}`}
+                        </Text>
+                      </View>
+                    )}
+                    
                     <View style={styles.barsWrapper}>
                       {/* Income bar */}
                       <View style={styles.barContainer}>
-                        <View
+                        <TouchableOpacity
                           style={[
                             styles.bar,
                             styles.incomeBar,
@@ -74,12 +90,20 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
                               width: barWidth,
                             },
                           ]}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            if (hoveredBar?.index === index && hoveredBar?.type === 'income') {
+                              setHoveredBar(null);
+                            } else {
+                              setHoveredBar({ index, type: 'income' });
+                            }
+                          }}
                         />
                       </View>
 
                       {/* Expense bar */}
                       <View style={[styles.barContainer, { marginLeft: gapBetweenBars }]}>
-                        <View
+                        <TouchableOpacity
                           style={[
                             styles.bar,
                             styles.expenseBar,
@@ -88,6 +112,14 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
                               width: barWidth,
                             },
                           ]}
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            if (hoveredBar?.index === index && hoveredBar?.type === 'expense') {
+                              setHoveredBar(null);
+                            } else {
+                              setHoveredBar({ index, type: 'expense' });
+                            }
+                          }}
                         />
                       </View>
                     </View>
@@ -171,6 +203,7 @@ const styles = StyleSheet.create({
   },
   barGroup: {
     alignItems: 'center',
+    position: 'relative',
   },
   barsWrapper: {
     flexDirection: 'row',
@@ -189,6 +222,27 @@ const styles = StyleSheet.create({
   },
   expenseBar: {
     backgroundColor: COLORS.expense,
+  },
+  tooltip: {
+    position: 'absolute',
+    left: -10,
+    backgroundColor: COLORS.text.primary,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: LAYOUT.borderRadius.sm,
+    minWidth: 100,
+    alignItems: 'center',
+    zIndex: 1000,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  tooltipText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    color: COLORS.text.inverse,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
   },
   monthLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
