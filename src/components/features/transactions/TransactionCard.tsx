@@ -34,14 +34,22 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: onDelete },
-      ]
-    );
+    if (Platform.OS === 'web') {
+      // @ts-ignore - window exists on web platform
+      const confirmed = window.confirm('Are you sure you want to delete this transaction?');
+      if (confirmed) {
+        onDelete();
+      }
+    } else {
+      Alert.alert(
+        'Delete Transaction',
+        'Are you sure you want to delete this transaction?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: onDelete },
+        ]
+      );
+    }
   };
 
   return (
