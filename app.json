@@ -3,7 +3,7 @@
     "name": "Personal Wallet Manager",
     "slug": "personal-wallet-manager",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
@@ -28,9 +28,6 @@
     "web": {
       "bundler": "metro"
     },
-    "plugins": [
-      "./plugins/withXcode15Fix"
-    ],
     "platforms": [
       "ios",
       "android",

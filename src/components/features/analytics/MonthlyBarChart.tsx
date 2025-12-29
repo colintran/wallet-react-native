@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Dimensions, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 
 interface MonthlyData {
@@ -14,6 +14,8 @@ interface MonthlyBarChartProps {
 
 export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
   const [hoveredBar, setHoveredBar] = useState<{ index: number; type: 'income' | 'expense' } | null>(null);
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   if (!data || data.length === 0) {
     return (
@@ -28,7 +30,7 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
     ...data.flatMap((item) => [item.income, item.expense])
   );
 
-  const chartHeight = 200;
+  const chartHeight = isLandscape ? 150 : 200;
   const barWidth = 30;
   const gapBetweenBars = 8;
   const groupGap = 24;

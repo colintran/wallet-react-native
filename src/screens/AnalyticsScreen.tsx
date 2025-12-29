@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { Header } from '@/components/common/Header';
 import { SummaryCard, MonthlyBarChart, CategoryPieChart } from '@/components/features/analytics';
@@ -9,6 +9,8 @@ import { COLORS, SPACING, TYPOGRAPHY } from '@/theme';
 
 export const AnalyticsScreen: React.FC = () => {
   const isFocused = useIsFocused();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
   const { transactions, loading, getSummary, refresh } = useTransactions();
   const { monthlyData, categoryData } = useAnalytics(transactions);
   const summary = getSummary();
@@ -52,14 +54,14 @@ export const AnalyticsScreen: React.FC = () => {
         ) : (
           <View style={styles.contentContainer}>
             {/* Summary Cards */}
-            <View style={styles.summaryRow}>
-              <View style={styles.summaryCard}>
+            <View style={[styles.summaryRow, isLandscape && styles.summaryRowLandscape]}>
+              <View style={[styles.summaryCard, isLandscape && styles.summaryCardLandscape]}>
                 <SummaryCard title="Total Income" amount={summary.totalIncome} type="income" />
               </View>
-              <View style={styles.summaryCard}>
+              <View style={[styles.summaryCard, isLandscape && styles.summaryCardLandscape]}>
                 <SummaryCard title="Total Expenses" amount={summary.totalExpense} type="expense" />
               </View>
-              <View style={styles.summaryCard}>
+              <View style={[styles.summaryCard, isLandscape && styles.summaryCardLandscape]}>
                 <SummaryCard title="Balance" amount={summary.balance} type="balance" />
               </View>
             </View>
@@ -105,12 +107,21 @@ const styles = StyleSheet.create({
   },
   summaryRow: {
     flexDirection: 'row',
+    flexWrap: 'nowrap',
     justifyContent: 'space-between',
     marginBottom: SPACING.lg,
+    gap: SPACING.sm,
   },
   summaryCard: {
     flex: 1,
-    marginHorizontal: SPACING.xs,
+  },
+  summaryRowLandscape: {
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  summaryCardLandscape: {
+    width: '48%',
+    flex: 0,
   },
   emptyContainer: {
     padding: SPACING.xl,

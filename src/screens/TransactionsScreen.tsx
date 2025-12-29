@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,6 +22,8 @@ type NavigationProp = NativeStackNavigationProp<any>;
 
 export const TransactionsScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
   const { transactions, loading, error, addTransaction, updateTransaction, deleteTransaction, refresh } =
     useTransactions();
   const [showForm, setShowForm] = useState(false);
@@ -108,7 +111,7 @@ export const TransactionsScreen: React.FC = () => {
           </View>
         ) : (
           <>
-            <View style={styles.headerSection}>
+            <View style={[styles.headerSection, isLandscape && styles.headerSectionLandscape]}>
               <Text style={styles.pageTitle}>Transactions</Text>
               <TouchableOpacity style={styles.addButton} onPress={handleAddTransaction}>
                 <Text style={styles.addButtonText}>+ Add Transaction</Text>
@@ -191,6 +194,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SPACING.lg,
     paddingBottom: SPACING.md,
+  },
+  headerSectionLandscape: {
+    padding: SPACING.md,
+    paddingBottom: SPACING.sm,
   },
   pageTitle: {
     fontSize: TYPOGRAPHY.fontSize.xl,

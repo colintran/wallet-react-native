@@ -1,11 +1,15 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 
 export const Header: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   const isActive = (routeName: string) => route.name === routeName;
 
@@ -14,12 +18,16 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
+    <View style={[styles.container, { paddingTop: Platform.OS === 'web' ? SPACING.md : Math.max(insets.top, isLandscape ? SPACING.xs : SPACING.md) }]}>
+      <View style={[styles.content, isLandscape && styles.contentLandscape]}>
         {/* Logo */}
         <View style={styles.logo}>
           <Text style={styles.logoEmoji}>💳</Text>
-          <Text style={styles.logoText}>Personal Wallet Manager</Text>
+          {Platform.OS === 'web' ? (
+            <Text style={styles.logoText}>Personal Wallet Manager XYZ</Text>
+          ) : (
+            <Text style={styles.logoText}>Wallet XYZ</Text>
+          )}
         </View>
 
         {/* Navigation Menu */}
@@ -86,32 +94,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
-    height: LAYOUT.headerHeight,
+    paddingHorizontal: SPACING.md,
+    height: 60,
     maxWidth: 1200,
     marginHorizontal: 'auto',
     width: '100%',
+    ...Platform.select({
+      web: {
+        paddingHorizontal: SPACING.lg,
+        height: LAYOUT.headerHeight,
+      },
+    }),
+  },
+  contentLandscape: {
+    height: 48,
+    paddingHorizontal: SPACING.sm,
   },
   logo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: SPACING.xs,
+    flex: 1,
   },
   logoEmoji: {
-    fontSize: TYPOGRAPHY.fontSize.xxl,
+    fontSize: Platform.OS === 'web' ? TYPOGRAPHY.fontSize.xxl : TYPOGRAPHY.fontSize.xl,
   },
   logoText: {
-    fontSize: TYPOGRAPHY.fontSize.xxl,
+    fontSize: Platform.OS === 'web' ? TYPOGRAPHY.fontSize.xxl : TYPOGRAPHY.fontSize.lg,
     fontWeight: TYPOGRAPHY.fontWeight.bold,
     color: COLORS.text.primary,
   },
   nav: {
     flexDirection: 'row',
-    gap: SPACING.sm,
+    gap: SPACING.xs,
   },
   navLink: {
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.sm,
     borderRadius: LAYOUT.borderRadius.md,
     ...Platform.select({
       web: {
@@ -124,7 +143,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryLight,
   },
   navLinkText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: Platform.OS === 'web' ? TYPOGRAPHY.fontSize.md : TYPOGRAPHY.fontSize.sm,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
     color: COLORS.text.secondary,
   },

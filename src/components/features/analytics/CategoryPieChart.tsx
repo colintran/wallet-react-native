@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 import { EXPENSE_CATEGORIES } from '@/constants';
 
@@ -14,6 +14,9 @@ interface CategoryPieChartProps {
 }
 
 export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({ data }) => {
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
+
   if (!data || data.length === 0) {
     return (
       <View style={styles.emptyContainer}>
@@ -22,7 +25,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({ data }) => {
     );
   }
 
-  const size = 200;
+  const size = isLandscape ? 150 : 200;
   const radius = size / 2;
   const strokeWidth = 40;
   const innerRadius = radius - strokeWidth;
@@ -54,7 +57,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({ data }) => {
 
   // Simplified pie chart using basic shapes
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isLandscape && styles.containerLandscape]}>
       <Text style={styles.title}>Spending by Category</Text>
 
       <View style={styles.chartContainer}>
@@ -99,6 +102,9 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
     ...LAYOUT.shadow.sm,
+  },
+  containerLandscape: {
+    padding: SPACING.md,
   },
   title: {
     fontSize: TYPOGRAPHY.fontSize.lg,

@@ -43,8 +43,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({ title, amount, type })
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    minWidth: 100,
     backgroundColor: COLORS.background,
     borderRadius: LAYOUT.borderRadius.lg,
     padding: SPACING.lg,
