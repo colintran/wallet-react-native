@@ -21,9 +21,11 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({ title, amount, type })
   };
 
   const getPrefix = () => {
-    if (type === 'income') return '+';
-    if (type === 'expense') return '-';
-    return amount >= 0 ? '+' : '-';
+    // Only show prefix for balance type
+    if (type === 'balance') {
+      return amount >= 0 ? '+' : '-';
+    }
+    return '';
   };
 
   const amountColor = getColor();

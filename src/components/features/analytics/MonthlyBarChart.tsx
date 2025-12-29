@@ -40,7 +40,7 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
           <View style={styles.yAxisContainer}>
             {[maxValue, maxValue * 0.75, maxValue * 0.5, maxValue * 0.25, 0].map((value, index) => (
               <Text key={index} style={styles.yAxisLabel}>
-                ${value.toFixed(0)}
+                €{value.toFixed(0)}
               </Text>
             ))}
           </View>

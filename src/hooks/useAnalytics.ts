@@ -40,7 +40,7 @@ export const useAnalytics = (transactions: Transaction[]) => {
       .map(([key, data]) => {
         const date = new Date(key + '-01');
         return {
-          month: date.toLocaleDateString('en-US', { month: 'short' }),
+          month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
           ...data,
         };
       })
