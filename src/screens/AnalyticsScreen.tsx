@@ -1,0 +1,127 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { Header } from '@/components/common/Header';
+import { SummaryCard, MonthlyBarChart, CategoryPieChart } from '@/components/features/analytics';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useAnalytics } from '@/hooks/useAnalytics';
+import { COLORS, SPACING, TYPOGRAPHY } from '@/theme';
+
+export const AnalyticsScreen: React.FC = () => {
+  const { transactions, loading, getSummary, refresh } = useTransactions();
+  const { monthlyData, categoryData } = useAnalytics(transactions);
+  const summary = getSummary();
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <Header />
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Header />
+      <ScrollView
+        style={styles.content}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
+      >
+        <View style={styles.headerSection}>
+          <Text style={styles.pageTitle}>Analytics</Text>
+        </View>
+
+        {transactions.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>📊</Text>
+            <Text style={styles.emptyTitle}>No analytics yet</Text>
+            <Text style={styles.emptySubtitle}>
+              Add transactions to see your spending insights
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.contentContainer}>
+            {/* Summary Cards */}
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryCard}>
+                <SummaryCard title="Total Income" amount={summary.totalIncome} type="income" />
+              </View>
+              <View style={styles.summaryCard}>
+                <SummaryCard title="Total Expenses" amount={summary.totalExpense} type="expense" />
+              </View>
+              <View style={styles.summaryCard}>
+                <SummaryCard title="Balance" amount={summary.balance} type="balance" />
+              </View>
+            </View>
+
+            {/* Monthly Bar Chart */}
+            <MonthlyBarChart data={monthlyData} />
+
+            {/* Category Pie Chart */}
+            <CategoryPieChart data={categoryData} />
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.backgroundSecondary,
+  },
+  content: {
+    flex: 1,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.xl,
+  },
+  headerSection: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.md,
+  },
+  pageTitle: {
+    fontSize: TYPOGRAPHY.fontSize.xl,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.text.primary,
+  },
+  contentContainer: {
+    padding: SPACING.lg,
+    paddingTop: 0,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
+  },
+  summaryCard: {
+    flex: 1,
+    marginHorizontal: SPACING.xs,
+  },
+  emptyContainer: {
+    padding: SPACING.xl,
+    alignItems: 'center',
+    marginTop: SPACING.xl,
+  },
+  emptyIcon: {
+    fontSize: 64,
+    marginBottom: SPACING.lg,
+  },
+  emptyTitle: {
+    fontSize: TYPOGRAPHY.fontSize.xl,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.text.primary,
+    marginBottom: SPACING.sm,
+  },
+  emptySubtitle: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+  },
+});

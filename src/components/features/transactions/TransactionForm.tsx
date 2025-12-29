@@ -1,0 +1,306 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform } from 'react-native';
+import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, TRANSACTION_TYPES } from '@/constants';
+
+interface TransactionFormProps {
+  initialData?: any;
+  onSubmit: (data: any) => void;
+  onCancel: () => void;
+}
+
+export const TransactionForm: React.FC<TransactionFormProps> = ({
+  initialData,
+  onSubmit,
+  onCancel,
+}) => {
+  const [type, setType] = useState(initialData?.type || TRANSACTION_TYPES.EXPENSE);
+  const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
+  const [category, setCategory] = useState(initialData?.category || '');
+  const [description, setDescription] = useState(initialData?.description || '');
+  const [date, setDate] = useState(
+    initialData?.date ? new Date(initialData.date).toISOString().split('T')[0] : 
+    new Date().toISOString().split('T')[0]
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const categories = type === TRANSACTION_TYPES.INCOME ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+      newErrors.amount = 'Please enter a valid amount';
+    }
+    if (!category) {
+      newErrors.category = 'Please select a category';
+    }
+    if (!description.trim()) {
+      newErrors.description = 'Please enter a description';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (validate()) {
+      onSubmit({
+        type,
+        amount: parseFloat(amount),
+        category,
+        description: description.trim(),
+        date: new Date(date).toISOString(),
+      });
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <ScrollView>
+        <View style={styles.form}>
+          {/* Type Selection */}
+          <View style={styles.field}>
+            <Text style={styles.label}>Type</Text>
+            <View style={styles.typeSelector}>
+              <TouchableOpacity
+                style={[
+                  styles.typeButton,
+                  type === TRANSACTION_TYPES.INCOME && styles.typeButtonIncome,
+                ]}
+                onPress={() => {
+                  setType(TRANSACTION_TYPES.INCOME);
+                  setCategory('');
+                }}
+              >
+                <Text style={[
+                  styles.typeButtonText,
+                  type === TRANSACTION_TYPES.INCOME && styles.typeButtonTextActive,
+                ]}>
+                  Income
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.typeButton,
+                  type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonExpense,
+                ]}
+                onPress={() => {
+                  setType(TRANSACTION_TYPES.EXPENSE);
+                  setCategory('');
+                }}
+              >
+                <Text style={[
+                  styles.typeButtonText,
+                  type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonTextActive,
+                ]}>
+                  Expense
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Amount */}
+          <View style={styles.field}>
+            <Text style={styles.label}>Amount</Text>
+            <TextInput
+              style={[styles.input, errors.amount ? styles.inputError : null]}
+              value={amount}
+              onChangeText={setAmount}
+              placeholder="0.00"
+              keyboardType="decimal-pad"
+              placeholderTextColor={COLORS.text.light}
+            />
+            {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
+          </View>
+
+          {/* Category */}
+          <View style={styles.field}>
+            <Text style={styles.label}>Category</Text>
+            <View style={styles.categoryGrid}>
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[
+                    styles.categoryButton,
+                    category === cat.id && styles.categoryButtonActive,
+                  ]}
+                  onPress={() => setCategory(cat.id)}
+                >
+                  <Text style={styles.categoryIcon}>{cat.icon}</Text>
+                  <Text style={styles.categoryLabel}>{cat.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {errors.category && <Text style={styles.errorText}>{errors.category}</Text>}
+          </View>
+
+          {/* Description */}
+          <View style={styles.field}>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, errors.description ? styles.inputError : null]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Enter transaction details"
+              placeholderTextColor={COLORS.text.light}
+            />
+            {errors.description && <Text style={styles.errorText}>{errors.description}</Text>}
+          </View>
+
+          {/* Date */}
+          <View style={styles.field}>
+            <Text style={styles.label}>Date</Text>
+            <TextInput
+              style={styles.input}
+              value={date}
+              onChangeText={setDate}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={COLORS.text.light}
+            />
+          </View>
+
+          {/* Actions */}
+          <View style={styles.actions}>
+            <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+              <Text style={styles.submitButtonText}>
+                {initialData ? 'Update' : 'Add Transaction'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: COLORS.background,
+    borderRadius: LAYOUT.borderRadius.lg,
+    marginBottom: SPACING.lg,
+    ...LAYOUT.shadow.md,
+  },
+  form: {
+    padding: SPACING.lg,
+  },
+  field: {
+    marginBottom: SPACING.lg,
+  },
+  label: {
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.primary,
+    marginBottom: SPACING.sm,
+  },
+  typeSelector: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  typeButton: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    borderRadius: LAYOUT.borderRadius.md,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+  },
+  typeButtonIncome: {
+    backgroundColor: COLORS.income,
+    borderColor: COLORS.income,
+  },
+  typeButtonExpense: {
+    backgroundColor: COLORS.expense,
+    borderColor: COLORS.expense,
+  },
+  typeButtonText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.secondary,
+  },
+  typeButtonTextActive: {
+    color: COLORS.text.inverse,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: LAYOUT.borderRadius.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    fontSize: TYPOGRAPHY.fontSize.md,
+    color: COLORS.text.primary,
+    backgroundColor: COLORS.surface,
+    ...Platform.select({
+      web: { outlineStyle: 'none' as any },
+    }),
+  },
+  inputError: {
+    borderColor: COLORS.danger,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  categoryButton: {
+    flexBasis: '48%',
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: LAYOUT.borderRadius.md,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+  },
+  categoryButtonActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  categoryIcon: {
+    fontSize: 24,
+    marginBottom: SPACING.xs,
+  },
+  categoryLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    color: COLORS.text.primary,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    color: COLORS.danger,
+    marginTop: SPACING.xs,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    borderRadius: LAYOUT.borderRadius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.secondary,
+  },
+  submitButton: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    borderRadius: LAYOUT.borderRadius.md,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  submitButtonText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.inverse,
+  },
+});
