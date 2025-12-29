@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Header } from '@/components/common/Header';
 import { SummaryCard, MonthlyBarChart, CategoryPieChart } from '@/components/features/analytics';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -7,9 +8,16 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 import { COLORS, SPACING, TYPOGRAPHY } from '@/theme';
 
 export const AnalyticsScreen: React.FC = () => {
+  const isFocused = useIsFocused();
   const { transactions, loading, getSummary, refresh } = useTransactions();
   const { monthlyData, categoryData } = useAnalytics(transactions);
   const summary = getSummary();
+
+  useEffect(() => {
+    if (isFocused) {
+      refresh();
+    }
+  }, [isFocused, refresh]);
 
   if (loading) {
     return (
