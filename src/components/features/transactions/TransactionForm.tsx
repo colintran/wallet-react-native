@@ -15,6 +15,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   onCancel,
 }) => {
   const [type, setType] = useState(initialData?.type || TRANSACTION_TYPES.EXPENSE);
+  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [category, setCategory] = useState(initialData?.category || '');
   const [description, setDescription] = useState(initialData?.description || '');
@@ -55,49 +56,61 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   };
 
+  const handleTypeSelect = (selectedType: string) => {
+    setType(selectedType);
+    setCategory('');
+    setShowTypeDropdown(false);
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView>
         <View style={styles.form}>
-          {/* Type Selection */}
+          {/* Type Selection Dropdown */}
           <View style={styles.field}>
             <Text style={styles.label}>Type</Text>
-            <View style={styles.typeSelector}>
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === TRANSACTION_TYPES.INCOME && styles.typeButtonIncome,
-                ]}
-                onPress={() => {
-                  setType(TRANSACTION_TYPES.INCOME);
-                  setCategory('');
-                }}
-              >
-                <Text style={[
-                  styles.typeButtonText,
-                  type === TRANSACTION_TYPES.INCOME && styles.typeButtonTextActive,
-                ]}>
-                  Income
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonExpense,
-                ]}
-                onPress={() => {
-                  setType(TRANSACTION_TYPES.EXPENSE);
-                  setCategory('');
-                }}
-              >
-                <Text style={[
-                  styles.typeButtonText,
-                  type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonTextActive,
-                ]}>
-                  Expense
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={styles.dropdown}
+              onPress={() => setShowTypeDropdown(!showTypeDropdown)}
+            >
+              <Text style={styles.dropdownText}>
+                {type === TRANSACTION_TYPES.INCOME ? 'Income' : 'Expense'}
+              </Text>
+              <Text style={styles.dropdownArrow}>{showTypeDropdown ? '▲' : '▼'}</Text>
+            </TouchableOpacity>
+            {showTypeDropdown && (
+              <View style={styles.dropdownMenu}>
+                <TouchableOpacity
+                  style={[
+                    styles.dropdownItem,
+                    type === TRANSACTION_TYPES.INCOME && styles.dropdownItemActive,
+                  ]}
+                  onPress={() => handleTypeSelect(TRANSACTION_TYPES.INCOME)}
+                >
+                  <Text style={[
+                    styles.dropdownItemText,
+                    type === TRANSACTION_TYPES.INCOME && styles.dropdownItemTextActive,
+                  ]}>
+                    Income
+                  </Text>
+                </TouchableOpacity>
+                <View style={styles.dropdownDivider} />
+                <TouchableOpacity
+                  style={[
+                    styles.dropdownItem,
+                    type === TRANSACTION_TYPES.EXPENSE && styles.dropdownItemActive,
+                  ]}
+                  onPress={() => handleTypeSelect(TRANSACTION_TYPES.EXPENSE)}
+                >
+                  <Text style={[
+                    styles.dropdownItemText,
+                    type === TRANSACTION_TYPES.EXPENSE && styles.dropdownItemTextActive,
+                  ]}>
+                    Expense
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           {/* Amount */}
@@ -196,33 +209,52 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     marginBottom: SPACING.sm,
   },
-  typeSelector: {
+  dropdown: {
     flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-  typeButton: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    borderRadius: LAYOUT.borderRadius.md,
-    borderWidth: 2,
-    borderColor: COLORS.border,
+    justifyContent: 'space-between',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: LAYOUT.borderRadius.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.surface,
   },
-  typeButtonIncome: {
-    backgroundColor: COLORS.income,
-    borderColor: COLORS.income,
-  },
-  typeButtonExpense: {
-    backgroundColor: COLORS.expense,
-    borderColor: COLORS.expense,
-  },
-  typeButtonText: {
+  dropdownText: {
     fontSize: TYPOGRAPHY.fontSize.md,
-    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+    color: COLORS.text.primary,
+    fontWeight: TYPOGRAPHY.fontWeight.medium,
+  },
+  dropdownArrow: {
+    fontSize: TYPOGRAPHY.fontSize.sm,
     color: COLORS.text.secondary,
   },
-  typeButtonTextActive: {
-    color: COLORS.text.inverse,
+  dropdownMenu: {
+    marginTop: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: LAYOUT.borderRadius.md,
+    backgroundColor: COLORS.background,
+    ...LAYOUT.shadow.sm,
+  },
+  dropdownItem: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+  },
+  dropdownItemActive: {
+    backgroundColor: COLORS.primaryLight,
+  },
+  dropdownItemText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    color: COLORS.text.primary,
+  },
+  dropdownItemTextActive: {
+    color: COLORS.primary,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
+  },
+  dropdownDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
   },
   input: {
     borderWidth: 1,
