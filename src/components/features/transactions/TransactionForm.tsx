@@ -16,6 +16,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 }) => {
   const [type, setType] = useState(initialData?.type || TRANSACTION_TYPES.EXPENSE);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [category, setCategory] = useState(initialData?.category || '');
   const [description, setDescription] = useState(initialData?.description || '');
@@ -60,6 +61,17 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     setType(selectedType);
     setCategory('');
     setShowTypeDropdown(false);
+  };
+
+  const handleCategorySelect = (categoryId: string) => {
+    setCategory(categoryId);
+    setShowCategoryDropdown(false);
+  };
+
+  const getSelectedCategoryLabel = () => {
+    if (!category) return 'Select a category';
+    const selected = categories.find(cat => cat.id === category);
+    return selected ? `${selected.icon} ${selected.label}` : 'Select a category';
   };
 
   return (
@@ -130,21 +142,44 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           {/* Category */}
           <View style={styles.field}>
             <Text style={styles.label}>Category</Text>
-            <View style={styles.categoryGrid}>
-              {categories.map((cat) => (
-                <TouchableOpacity
-                  key={cat.id}
-                  style={[
-                    styles.categoryButton,
-                    category === cat.id && styles.categoryButtonActive,
-                  ]}
-                  onPress={() => setCategory(cat.id)}
-                >
-                  <Text style={styles.categoryIcon}>{cat.icon}</Text>
-                  <Text style={styles.categoryLabel}>{cat.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <TouchableOpacity
+              style={[styles.dropdown, errors.category ? styles.inputError : null]}
+              onPress={() => setShowCategoryDropdown(!showCategoryDropdown)}
+            >
+              <Text style={[
+                styles.dropdownText,
+                !category && styles.dropdownPlaceholder
+              ]}>
+                {getSelectedCategoryLabel()}
+              </Text>
+              <Text style={styles.dropdownArrow}>{showCategoryDropdown ? '▲' : '▼'}</Text>
+            </TouchableOpacity>
+            {showCategoryDropdown && (
+              <View style={styles.dropdownMenu}>
+                <ScrollView style={styles.categoryDropdownScroll}>
+                  {categories.map((cat, index) => (
+                    <View key={cat.id}>
+                      <TouchableOpacity
+                        style={[
+                          styles.dropdownItem,
+                          category === cat.id && styles.dropdownItemActive,
+                        ]}
+                        onPress={() => handleCategorySelect(cat.id)}
+                      >
+                        <Text style={styles.categoryDropdownIcon}>{cat.icon}</Text>
+                        <Text style={[
+                          styles.dropdownItemText,
+                          category === cat.id && styles.dropdownItemTextActive,
+                        ]}>
+                          {cat.label}
+                        </Text>
+                      </TouchableOpacity>
+                      {index < categories.length - 1 && <View style={styles.dropdownDivider} />}
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
             {errors.category && <Text style={styles.errorText}>{errors.category}</Text>}
           </View>
 
@@ -238,6 +273,8 @@ const styles = StyleSheet.create({
     ...LAYOUT.shadow.sm,
   },
   dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
   },
@@ -272,33 +309,15 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: COLORS.danger,
   },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
+  dropdownPlaceholder: {
+    color: COLORS.text.secondary,
   },
-  categoryButton: {
-    flexBasis: '48%',
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: LAYOUT.borderRadius.md,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
+  categoryDropdownScroll: {
+    maxHeight: 250,
   },
-  categoryButtonActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-  },
-  categoryIcon: {
-    fontSize: 24,
-    marginBottom: SPACING.xs,
-  },
-  categoryLabel: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    color: COLORS.text.primary,
-    textAlign: 'center',
+  categoryDropdownIcon: {
+    fontSize: 20,
+    marginRight: SPACING.sm,
   },
   errorText: {
     fontSize: TYPOGRAPHY.fontSize.xs,
