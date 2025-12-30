@@ -24,6 +24,7 @@ project.xcworkspace
 .xcode.env.local
 
 # Android/IntelliJ
+android
 #
 build/
 .idea
