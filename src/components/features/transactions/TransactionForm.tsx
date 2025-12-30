@@ -113,8 +113,18 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const changeMonth = (direction: number) => {
     const currentDate = new Date(date);
-    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1);
-    setDate(newDate.toISOString().split('T')[0]);
+    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, currentDate.getDate());
+    
+    // Handle edge case where the day doesn't exist in the new month (e.g., Jan 31 -> Feb 31 = Mar 3)
+    // Reset to the last day of the target month if needed
+    if (newDate.getMonth() !== (currentDate.getMonth() + direction + 12) % 12) {
+      newDate.setDate(0); // Go to last day of previous month
+    }
+    
+    const year = newDate.getFullYear();
+    const month = String(newDate.getMonth() + 1).padStart(2, '0');
+    const day = String(newDate.getDate()).padStart(2, '0');
+    setDate(`${year}-${month}-${day}`);
   };
 
   return (
