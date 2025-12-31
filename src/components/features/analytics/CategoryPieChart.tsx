@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { PieChart } from 'react-native-gifted-charts';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 import { EXPENSE_CATEGORIES } from '@/constants';
 
@@ -16,6 +17,7 @@ interface CategoryPieChartProps {
 export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({ data }) => {
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   if (!data || data.length === 0) {
     return (
@@ -25,68 +27,95 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({ data }) => {
     );
   }
 
-  const size = isLandscape ? 150 : 200;
-  const radius = size / 2;
-  const strokeWidth = 40;
-  const innerRadius = radius - strokeWidth;
-  const circumference = 2 * Math.PI * (radius - strokeWidth / 2);
-
-  // Calculate angles and positions for pie slices
-  let currentAngle = -90; // Start from top
-
-  const slices = data.map((item) => {
+  // Transform data for react-native-gifted-charts
+  const pieData = data.map((item, index) => {
     const categoryInfo = EXPENSE_CATEGORIES.find((c) => c.id === item.category);
     const categoryColor =
       COLORS.categories[item.category as keyof typeof COLORS.categories] || COLORS.secondary;
-
-    const sliceAngle = (item.percentage / 100) * 360;
-    const startAngle = currentAngle;
-    const endAngle = currentAngle + sliceAngle;
-
-    currentAngle += sliceAngle;
+    const categoryLabel = categoryInfo?.label || item.category;
 
     return {
-      ...item,
+      value: item.amount,
       color: categoryColor,
-      label: categoryInfo?.label || item.category,
+      label: categoryLabel,
       icon: categoryInfo?.icon || '📊',
-      startAngle,
-      endAngle,
+      percentage: item.percentage,
+      focused: focusedIndex === index,
+      onPress: () => setFocusedIndex(focusedIndex === index ? null : index),
     };
   });
 
-  // Simplified pie chart using basic shapes
+  // Get focused item for tooltip
+  const focusedItem = focusedIndex !== null ? pieData[focusedIndex] : null;
+
+  const chartSize = isLandscape ? 180 : 220;
+
   return (
     <View style={[styles.container, isLandscape && styles.containerLandscape]}>
       <Text style={styles.title}>Spending by Category</Text>
 
       <View style={styles.chartContainer}>
-        {/* Pie chart visualization using colored bars (simplified) */}
-        <View style={styles.pieContainer}>
-          {slices.map((slice, index) => (
-            <View
-              key={index}
-              style={[
-                styles.pieSlice,
-                {
-                  backgroundColor: slice.color,
-                  width: `${slice.percentage}%`,
-                },
-              ]}
-            />
-          ))}
+        {/* Tooltip */}
+        {focusedItem && (
+          <View style={styles.tooltip}>
+            <Text style={styles.tooltipText}>
+              {focusedItem.label}: {focusedItem.percentage.toFixed(1)}%
+            </Text>
+          </View>
+        )}
+
+        {/* Donut Chart */}
+        <View style={styles.pieChartWrapper}>
+          <PieChart
+            data={pieData}
+            donut
+            radius={chartSize / 2}
+            innerRadius={(chartSize / 2) * 0.6}
+            centerLabelComponent={() => (
+              <View style={styles.centerLabel}>
+                <Text style={styles.centerLabelText}>Total</Text>
+                <Text style={styles.centerLabelSubtext}>Spending</Text>
+              </View>
+            )}
+            focusOnPress
+            toggleFocusOnPress
+            sectionAutoFocus
+            labelsPosition="outward"
+            textColor={COLORS.text.primary}
+            textSize={12}
+            fontWeight="600"
+            showValuesAsLabels={false}
+            showText
+            showTextBackground={false}
+          />
         </View>
 
         {/* Legend */}
         <View style={styles.legend}>
-          {slices.map((slice, index) => (
-            <View key={index} style={styles.legendItem}>
+          {pieData.map((item, index) => (
+            <View 
+              key={index} 
+              style={[
+                styles.legendItem,
+                item.focused && styles.legendItemFocused
+              ]}
+            >
               <View style={styles.legendLeft}>
-                <View style={[styles.legendDot, { backgroundColor: slice.color }]} />
-                <Text style={styles.legendIcon}>{slice.icon}</Text>
-                <Text style={styles.legendLabel}>{slice.label}</Text>
+                <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                <Text style={styles.legendIcon}>{item.icon}</Text>
+                <Text style={[
+                  styles.legendLabel,
+                  item.focused && styles.legendLabelFocused
+                ]}>
+                  {item.label}
+                </Text>
               </View>
-              <Text style={styles.legendPercentage}>{slice.percentage.toFixed(1)}%</Text>
+              <Text style={[
+                styles.legendPercentage,
+                item.focused && styles.legendPercentageFocused
+              ]}>
+                {item.text}
+              </Text>
             </View>
           ))}
         </View>
@@ -115,14 +144,37 @@ const styles = StyleSheet.create({
   chartContainer: {
     gap: SPACING.lg,
   },
-  pieContainer: {
-    flexDirection: 'row',
-    height: 40,
+  tooltip: {
+    alignSelf: 'center',
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
     borderRadius: LAYOUT.borderRadius.md,
-    overflow: 'hidden',
+    ...LAYOUT.shadow.md,
   },
-  pieSlice: {
-    height: '100%',
+  tooltipText: {
+    color: '#FFFFFF',
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+  },
+  pieChartWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: SPACING.md,
+  },
+  centerLabel: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerLabelText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.text.primary,
+  },
+  centerLabelSubtext: {
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    color: COLORS.text.secondary,
+    marginTop: 2,
   },
   legend: {
     gap: SPACING.sm,
@@ -132,6 +184,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: LAYOUT.borderRadius.md,
+    backgroundColor: 'transparent',
+  },
+  legendItemFocused: {
+    backgroundColor: COLORS.backgroundSecondary,
   },
   legendLeft: {
     flexDirection: 'row',
@@ -152,10 +210,18 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
   },
+  legendLabelFocused: {
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.primary,
+  },
   legendPercentage: {
     fontSize: TYPOGRAPHY.fontSize.sm,
     color: COLORS.text.secondary,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
+  },
+  legendPercentageFocused: {
+    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    color: COLORS.primary,
   },
   emptyContainer: {
     backgroundColor: COLORS.background,
