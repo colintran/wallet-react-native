@@ -135,10 +135,4 @@ wallet-react-native/
 
 Please follow the coding standards defined in `Agents.md`.
 
-## License
-
-MIT
-
----
-
 Built with ❤️ using React Native and Expo
