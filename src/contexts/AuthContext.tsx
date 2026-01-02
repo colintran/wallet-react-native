@@ -1,7 +1,7 @@
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { createContext, useContext, ReactNode, useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
-import { useAuth } from '@/hooks/useAuth';
+import { FIREBASE_CONFIG } from '@/constants';
 
 /**
  * Authentication Context Value Interface
@@ -30,8 +30,8 @@ interface AuthProviderProps {
 /**
  * Authentication Provider Component
  * 
- * Wraps the app with authentication context, providing user state
- * to all child components. Handles initial authentication loading state.
+ * TEMPORARY IMPLEMENTATION: Uses hardcoded user ID from constants
+ * for consistent authentication across app sessions.
  * 
  * @example
  * ```tsx
@@ -41,10 +41,39 @@ interface AuthProviderProps {
  * ```
  */
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const auth = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    // Validate hardcoded user ID configuration
+    const validateConfig = () => {
+      if (!FIREBASE_CONFIG.FIREBASE_USER_ID || FIREBASE_CONFIG.FIREBASE_USER_ID === 'YOUR_USER_ID_HERE') {
+        setError(new Error(
+          'Firebase User ID not configured.\n\n' +
+          'Please update FIREBASE_USER_ID in src/constants/index.ts\n' +
+          'See FIREBASE_SETUP.md for instructions.'
+        ));
+      }
+      setLoading(false);
+    };
+
+    validateConfig();
+  }, []);
+
+  // Mock auth value using hardcoded user ID
+  const authValue: AuthContextValue = {
+    user: null, // No Firebase user object needed for now
+    userId: FIREBASE_CONFIG.FIREBASE_USER_ID !== 'YOUR_USER_ID_HERE' 
+      ? FIREBASE_CONFIG.FIREBASE_USER_ID 
+      : null,
+    loading,
+    error,
+    isAuthenticated: !!FIREBASE_CONFIG.FIREBASE_USER_ID && FIREBASE_CONFIG.FIREBASE_USER_ID !== 'YOUR_USER_ID_HERE',
+    isAnonymous: true, // Treating hardcoded user as anonymous for now
+  };
 
   // Show loading screen while checking authentication state
-  if (auth.loading) {
+  if (loading) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#3b82f6" />
@@ -54,20 +83,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }
 
   // Show error screen if authentication fails
-  if (auth.error) {
+  if (error) {
     return (
       <View style={styles.errorContainer}>
-        <Text style={styles.errorTitle}>Authentication Error</Text>
-        <Text style={styles.errorMessage}>{auth.error.message}</Text>
-        <Text style={styles.errorHint}>
-          Please check your Firebase configuration and try again.
-        </Text>
+        <Text style={styles.errorTitle}>Configuration Error</Text>
+        <Text style={styles.errorMessage}>{error.message}</Text>
       </View>
     );
   }
 
   return (
-    <AuthContext.Provider value={auth}>
+    <AuthContext.Provider value={authValue}>
       {children}
     </AuthContext.Provider>
   );
@@ -79,6 +105,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
  * Provides access to authentication state throughout the app.
  * Must be used within an AuthProvider.
  * 
+ * TEMPORARY: Returns hardcoded user ID from constants
+ * 
  * @returns Authentication context value
  * @throws Error if used outside of AuthProvider
  * 
@@ -87,7 +115,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
  * const { userId, isAuthenticated } = useAuthContext();
  * 
  * if (!isAuthenticated) {
- *   return <SignInScreen />;
+ *   return <ErrorScreen />;
  * }
  * 
  * return <MainApp userId={userId} />;
@@ -134,11 +162,5 @@ const styles = StyleSheet.create({
     color: '#374151',
     textAlign: 'center',
     marginBottom: 8,
-  },
-  errorHint: {
-    fontSize: 12,
-    color: '#6b7280',
-    textAlign: 'center',
-    fontStyle: 'italic',
   },
 });

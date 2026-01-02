@@ -4,6 +4,16 @@
 - Firebase account (free tier is sufficient)
 - Project already has Firebase SDK installed
 
+## Important Note: User ID Configuration
+
+**This app now uses a hardcoded user ID for consistent authentication.**
+
+After completing the Firebase setup below, you must configure your user ID:
+- See **[FIREBASE_USER_ID_CONFIG.md](FIREBASE_USER_ID_CONFIG.md)** for detailed instructions
+- Quick version: Update `FIREBASE_USER_ID` in `src/constants/index.ts`
+
+---
+
 ## Step 1: Create Firebase Project
 
 1. Go to [Firebase Console](https://console.firebase.google.com/)
@@ -51,23 +61,64 @@
 4. Select a Cloud Firestore location (choose closest to your users)
 5. Click **"Enable"**
 
-## Step 5: Set Firestore Security Rules
+## Step 5: Create Anonymous User & Configure User ID
+
+**IMPORTANT:** This step is required for the app to work.
+
+### Option A: Create User via Firebase Console (Recommended)
+1. In Firebase Console, go to **Authentication** → **Users** tab
+2. Click **"Add user"** button
+3. Select **"Create anonymous user"**
+4. Copy the generated **UID** (e.g., `abc123XYZ456def789`)
+5. Open `src/constants/index.ts` in your project
+6. Update `FIREBASE_USER_ID`:
+   ```typescript
+   export const FIREBASE_CONFIG = {
+     FIREBASE_USER_ID: 'abc123XYZ456def789', // ← Paste your UID here
+     USE_FIREBASE: true,
+   };
+   ```
+
+### Option B: Let App Create User
+1. Set any temporary non-empty string in `src/constants/index.ts`
+2. Run the app once
+3. Check Firebase Console → Authentication → Users for the new UID
+4. Copy the UID and update `FIREBASE_USER_ID` in constants
+5. Restart the app
+
+📖 **Detailed guide:** See [FIREBASE_USER_ID_CONFIG.md](FIREBASE_USER_ID_CONFIG.md)
+
+## Step 6: Set Firestore Security Rules
 
 1. In Firestore Database, go to **"Rules"** tab
 2. Replace the default rules with:
 
+**For Development (Permissive):**
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow authenticated users (including anonymous) to read/write their own data
+    // Allow read/write for development
     match /users/{userId}/transactions/{transactionId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+**For Production (Restricted):**
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Replace 'YOUR_USER_ID_HERE' with your actual user ID from Step 5
+    match /users/YOUR_USER_ID_HERE/transactions/{transactionId} {
+      allow read, write: if request.auth != null;
     }
     
-    // Optionally, allow users to manage their user document
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
@@ -75,12 +126,7 @@ service cloud.firestore {
 
 3. Click **"Publish"**
 
-### Security Rules Explanation:
-- `request.auth != null` - User must be authenticated (including anonymous)
-- `request.auth.uid == userId` - User can only access their own data
-- Each user's transactions are stored under their unique userId
-
-## Step 6: Configure Environment Variables
+## Step 7: Configure Environment Variables
 
 1. Copy the Firebase configuration from Step 2
 2. Open `.env` file in project root
@@ -100,7 +146,9 @@ EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789012:web:abcdef1234567890
 - Never commit `.env` file to git (already in `.gitignore`)
 - Restart Metro bundler after changing `.env`
 
-## Step 7: Test the Integration
+## Step 8: Test the Integration
+
+**Before testing, make sure you completed Step 5 (User ID configuration)!**
 
 1. Restart your Metro bundler:
 ```bash
@@ -113,15 +161,21 @@ npx expo start --clear
 ```
 
 3. Open the app - you should see:
-   - Console log: `[Auth] Anonymous sign-in successful. User ID: xxx`
+   - No "Configuration Error" screen
    - No authentication errors
 
 4. Create a transaction
    - Check console for: `[Firestore] Transaction saved: xxx`
    - Verify in Firebase Console → Firestore Database
-   - You should see: `users/{userId}/transactions/{transactionId}`
+   - You should see: `users/{YOUR_USER_ID}/transactions/{transactionId}`
+   - All transactions should be under the SAME user ID
 
 ## Troubleshooting
+
+### Error: "Firebase User ID not configured"
+- You haven't updated `FIREBASE_USER_ID` in `src/constants/index.ts`
+- Solution: Complete Step 5 above
+- See [FIREBASE_USER_ID_CONFIG.md](FIREBASE_USER_ID_CONFIG.md) for details
 
 ### Error: "Missing Firebase configuration fields"
 - Check that all environment variables are set in `.env`
@@ -130,6 +184,11 @@ npx expo start --clear
 ### Error: "Firebase: Error (auth/api-key-not-valid)"
 - Verify API key in `.env` matches Firebase Console
 - Ensure no extra spaces or quotes around the key
+
+### Error: "Missing or insufficient permissions"
+- Check Firestore security rules match your user ID
+- For development, use permissive rules (Step 6)
+- Ensure rules are published
 
 ### Error: "Missing or insufficient permissions"
 - Verify Firestore security rules are published

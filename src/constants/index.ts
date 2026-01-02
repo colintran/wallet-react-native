@@ -37,3 +37,25 @@ export const VALIDATION = {
   MIN_AMOUNT: 0.01,
   MAX_DESCRIPTION_LENGTH: 200,
 };
+
+/**
+ * Firebase User Configuration
+ * 
+ * TEMPORARY: Hardcoded user ID for consistent authentication
+ * 
+ * To set up:
+ * 1. Run the app once with Firebase Anonymous Auth
+ * 2. Check Firebase Console → Authentication → Users
+ * 3. Copy the UID of the user created
+ * 4. Paste it here as FIREBASE_USER_ID
+ * 
+ * Future: Replace with proper account-based authentication
+ */
+export const FIREBASE_CONFIG = {
+  // TODO: Replace this with your actual Firebase user ID
+  // Get it from: Firebase Console → Authentication → Users → UID column
+  FIREBASE_USER_ID: 'U4l48To5A3dqLAwTq7jqt4sBJRF3',
+  
+  // Set to false to disable Firebase and use only local storage
+  USE_FIREBASE: true,
+};
