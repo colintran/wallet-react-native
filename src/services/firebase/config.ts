@@ -1,8 +1,7 @@
 import { initializeApp, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth, initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { getAuth, Auth, initializeAuth } from 'firebase/auth';
 import { getFirestore, Firestore, initializeFirestore } from 'firebase/firestore';
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Firebase Configuration
@@ -54,16 +53,13 @@ validateConfig();
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 
 /**
- * Initialize Firebase Auth with platform-specific persistence
+ * Initialize Firebase Auth
  * 
- * - Native (iOS/Android): Uses AsyncStorage for persistence
+ * Firebase JS SDK v10+ automatically handles persistence:
+ * - Native (iOS/Android): Uses IndexedDB via async-storage polyfill
  * - Web: Uses browser's IndexedDB/localStorage
  */
-export const auth: Auth = Platform.OS === 'web'
-  ? getAuth(app)
-  : initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage),
-    });
+export const auth: Auth = getAuth(app);
 
 /**
  * Initialize Firestore

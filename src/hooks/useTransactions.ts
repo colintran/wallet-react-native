@@ -1,11 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Transaction, TransactionFormData, TransactionSummary } from '@/types/transaction';
 import { StorageService } from '@/services/storage';
+import { 
+  saveTransactionToFirestore,
+  deleteTransactionFromFirestore,
+  updateTransactionInFirestore,
+} from '@/services/firebase';
+import { useAuthContext } from '@/contexts/AuthContext';
 
 export const useTransactions = () => {
+  const { userId, isAuthenticated } = useAuthContext();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
 
   const loadTransactions = useCallback(async () => {
     try {
@@ -38,8 +46,29 @@ export const useTransactions = () => {
       updatedAt: now,
     };
 
-    await StorageService.saveTransaction(transaction);
-    await loadTransactions();
+    try {
+      // 1. Optimistic update - add to local state immediately
+      setTransactions((prev) => [transaction, ...prev]);
+
+      // 2. Save to local storage
+      await StorageService.saveTransaction(transaction);
+
+      // 3. Save to Firebase (if authenticated)
+      if (userId && isAuthenticated) {
+        setSyncStatus('syncing');
+        await saveTransactionToFirestore(userId, transaction);
+        setSyncStatus('synced');
+        console.log('[useTransactions] Transaction synced to Firebase:', transaction.id);
+      }
+    } catch (err) {
+      console.error('[useTransactions] Error adding transaction:', err);
+      
+      // Rollback optimistic update on error
+      setTransactions((prev) => prev.filter((t) => t.id !== transaction.id));
+      setSyncStatus('error');
+      
+      throw err;
+    }
   };
 
   const updateTransaction = async (id: string, formData: TransactionFormData): Promise<void> => {
@@ -55,13 +84,65 @@ export const useTransactions = () => {
       updatedAt: new Date().toISOString(),
     };
 
-    await StorageService.saveTransaction(updated);
-    await loadTransactions();
+    // Store previous state for rollback
+    const previousTransactions = [...transactions];
+
+    try {
+      // 1. Optimistic update - update local state immediately
+      setTransactions((prev) =>
+        prev.map((t) => (t.id === id ? updated : t))
+      );
+
+      // 2. Save to local storage
+      await StorageService.saveTransaction(updated);
+
+      // 3. Update in Firebase (if authenticated)
+      if (userId && isAuthenticated) {
+        setSyncStatus('syncing');
+        await updateTransactionInFirestore(userId, id, updated);
+        setSyncStatus('synced');
+        console.log('[useTransactions] Transaction updated in Firebase:', id);
+      }
+    } catch (err) {
+      console.error('[useTransactions] Error updating transaction:', err);
+      
+      // Rollback on error
+      setTransactions(previousTransactions);
+      setSyncStatus('error');
+      
+      throw err;
+    }
   };
 
   const deleteTransaction = async (id: string): Promise<void> => {
-    await StorageService.deleteTransaction(id);
-    await loadTransactions();
+    // Store for potential rollback
+    const deletedTransaction = transactions.find((t) => t.id === id);
+
+    try {
+      // 1. Optimistic update - remove from local state immediately
+      setTransactions((prev) => prev.filter((t) => t.id !== id));
+
+      // 2. Delete from local storage
+      await StorageService.deleteTransaction(id);
+
+      // 3. Delete from Firebase (if authenticated)
+      if (userId && isAuthenticated) {
+        setSyncStatus('syncing');
+        await deleteTransactionFromFirestore(userId, id);
+        setSyncStatus('synced');
+        console.log('[useTransactions] Transaction deleted from Firebase:', id);
+      }
+    } catch (err) {
+      console.error('[useTransactions] Error deleting transaction:', err);
+      
+      // Rollback on error - restore deleted transaction
+      if (deletedTransaction) {
+        setTransactions((prev) => [deletedTransaction, ...prev]);
+      }
+      setSyncStatus('error');
+      
+      throw err;
+    }
   };
 
   const getSummary = useCallback((): TransactionSummary => {
@@ -86,6 +167,7 @@ export const useTransactions = () => {
     transactions,
     loading,
     error,
+    syncStatus,
     addTransaction,
     updateTransaction,
     deleteTransaction,

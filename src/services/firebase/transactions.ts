@@ -19,7 +19,7 @@ import { Transaction } from '@/types/transaction';
  * Firebase Transaction Type
  * Extends base Transaction with Firebase-specific fields
  */
-interface FirebaseTransaction extends Omit<Transaction, 'date'> {
+interface FirebaseTransaction extends Omit<Transaction, 'date' | 'createdAt' | 'updatedAt'> {
   date: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -54,6 +54,8 @@ const fromFirebaseTransaction = (data: DocumentData): Transaction => {
     description: data.description,
     type: data.type,
     date: data.date.toDate().toISOString(),
+    createdAt: data.createdAt.toDate().toISOString(),
+    updatedAt: data.updatedAt.toDate().toISOString(),
   };
 };
 

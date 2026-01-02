@@ -2,16 +2,19 @@ import React from 'react';
 import { StyleSheet, StatusBar, Platform, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { AuthProvider } from './src/contexts/AuthContext';
 import { COLORS } from './src/theme';
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
-        <AppNavigator />
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <AuthProvider>
+      <SafeAreaProvider>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+          <AppNavigator />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </AuthProvider>
   );
 }
 
