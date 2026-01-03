@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { VictoryChart, VictoryBar, VictoryGroup, VictoryAxis, VictoryTooltip, VictoryTheme } from 'victory-native';
 import { COLORS, SPACING, TYPOGRAPHY, LAYOUT } from '@/theme';
 
 interface MonthlyData {
@@ -13,7 +14,6 @@ interface MonthlyBarChartProps {
 }
 
 export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
-  const [hoveredBar, setHoveredBar] = useState<{ index: number; type: 'income' | 'expense' } | null>(null);
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
@@ -25,115 +25,117 @@ export const MonthlyBarChart: React.FC<MonthlyBarChartProps> = ({ data }) => {
     );
   }
 
-  // Find max value for scaling
-  const maxValue = Math.max(
-    ...data.flatMap((item) => [item.income, item.expense])
-  );
+  // Transform data for Victory
+  const incomeData = data.map((item, index) => ({
+    x: item.month,
+    y: item.income,
+    label: `Income: €${item.income.toFixed(0)}`,
+  }));
 
-  const chartHeight = isLandscape ? 150 : 200;
-  const barWidth = 30;
-  const gapBetweenBars = 8;
-  const groupGap = 24;
+  const expenseData = data.map((item, index) => ({
+    x: item.month,
+    y: item.expense,
+    label: `Expense: €${item.expense.toFixed(0)}`,
+  }));
+
+  const chartWidth = Math.max(width - 40, data.length * 80);
+  const chartHeight = isLandscape ? 200 : 250;
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Monthly Income vs Expenses</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollView}>
-        <View style={styles.chartContainer}>
-          {/* Y-axis labels */}
-          <View style={styles.yAxisContainer}>
-            {[maxValue, maxValue * 0.75, maxValue * 0.5, maxValue * 0.25, 0].map((value, index) => (
-              <Text key={index} style={styles.yAxisLabel}>
-                €{value.toFixed(0)}
-              </Text>
-            ))}
-          </View>
-
-          {/* Chart area */}
-          <View style={styles.chartArea}>
-            {/* Grid lines */}
-            <View style={styles.gridLines}>
-              {[0, 1, 2, 3, 4].map((index) => (
-                <View key={index} style={styles.gridLine} />
-              ))}
-            </View>
-
-            {/* Bars */}
-            <View style={styles.barsContainer}>
-              {data.map((item, index) => {
-                const incomeHeight = maxValue > 0 ? (item.income / maxValue) * chartHeight : 0;
-                const expenseHeight = maxValue > 0 ? (item.expense / maxValue) * chartHeight : 0;
-
-                return (
-                  <View key={index} style={styles.barGroup}>
-                    {/* Tooltip positioned above the group */}
-                    {hoveredBar?.index === index && (
-                      <View style={[
-                        styles.tooltip,
-                        { bottom: hoveredBar.type === 'income' ? incomeHeight + 210 : expenseHeight + 210 }
-                      ]}>
-                        <Text style={styles.tooltipText}>
-                          {hoveredBar.type === 'income' 
-                            ? `Income: €${item.income.toFixed(0)}` 
-                            : `Expense: €${item.expense.toFixed(0)}`}
-                        </Text>
-                      </View>
-                    )}
-                    
-                    <View style={styles.barsWrapper}>
-                      {/* Income bar */}
-                      <View style={styles.barContainer}>
-                        <TouchableOpacity
-                          style={[
-                            styles.bar,
-                            styles.incomeBar,
-                            {
-                              height: incomeHeight,
-                              width: barWidth,
-                            },
-                          ]}
-                          activeOpacity={0.7}
-                          onPress={() => {
-                            if (hoveredBar?.index === index && hoveredBar?.type === 'income') {
-                              setHoveredBar(null);
-                            } else {
-                              setHoveredBar({ index, type: 'income' });
-                            }
-                          }}
-                        />
-                      </View>
-
-                      {/* Expense bar */}
-                      <View style={[styles.barContainer, { marginLeft: gapBetweenBars }]}>
-                        <TouchableOpacity
-                          style={[
-                            styles.bar,
-                            styles.expenseBar,
-                            {
-                              height: expenseHeight,
-                              width: barWidth,
-                            },
-                          ]}
-                          activeOpacity={0.7}
-                          onPress={() => {
-                            if (hoveredBar?.index === index && hoveredBar?.type === 'expense') {
-                              setHoveredBar(null);
-                            } else {
-                              setHoveredBar({ index, type: 'expense' });
-                            }
-                          }}
-                        />
-                      </View>
-                    </View>
-
-                    {/* Month label */}
-                    <Text style={styles.monthLabel}>{item.month}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </View>
+        <VictoryChart
+          width={chartWidth}
+          height={chartHeight}
+          domainPadding={{ x: 30 }}
+          theme={VictoryTheme.material}
+          padding={{ top: 30, bottom: 50, left: 60, right: 30 }}
+        >
+          <VictoryAxis
+            style={{
+              axis: { stroke: COLORS.border },
+              tickLabels: { 
+                fontSize: 10, 
+                fill: COLORS.text.secondary,
+                angle: data.length > 6 ? -45 : 0,
+                textAnchor: data.length > 6 ? 'end' : 'middle',
+              },
+              grid: { stroke: COLORS.border, strokeOpacity: 0.3 },
+            }}
+          />
+          <VictoryAxis
+            dependentAxis
+            style={{
+              axis: { stroke: COLORS.border },
+              tickLabels: { fontSize: 10, fill: COLORS.text.secondary },
+              grid: { stroke: COLORS.border, strokeOpacity: 0.3 },
+            }}
+            tickFormat={(tick) => `€${tick}`}
+          />
+          <VictoryGroup offset={30} colorScale={[COLORS.income, COLORS.expense]}>
+            <VictoryBar
+              data={incomeData}
+              style={{
+                data: { 
+                  fill: COLORS.income,
+                  strokeWidth: 0,
+                },
+              }}
+              cornerRadius={{ top: 4 }}
+              barWidth={30}
+              labels={({ datum }) => datum.label}
+              labelComponent={
+                <VictoryTooltip
+                  flyoutStyle={{
+                    stroke: COLORS.income,
+                    strokeWidth: 1,
+                    fill: COLORS.text.primary,
+                  }}
+                  style={{
+                    fontSize: 10,
+                    fill: COLORS.text.inverse,
+                    fontWeight: '600',
+                  }}
+                  centerOffset={{ x: 0, y: -10 }}
+                  pointerLength={5}
+                  cornerRadius={4}
+                  flyoutPadding={{ top: 5, bottom: 5, left: 8, right: 8 }}
+                />
+              }
+            />
+            <VictoryBar
+              data={expenseData}
+              style={{
+                data: { 
+                  fill: COLORS.expense,
+                  strokeWidth: 0,
+                },
+              }}
+              cornerRadius={{ top: 4 }}
+              barWidth={30}
+              labels={({ datum }) => datum.label}
+              labelComponent={
+                <VictoryTooltip
+                  flyoutStyle={{
+                    stroke: COLORS.expense,
+                    strokeWidth: 1,
+                    fill: COLORS.text.primary,
+                  }}
+                  style={{
+                    fontSize: 10,
+                    fill: COLORS.text.inverse,
+                    fontWeight: '600',
+                  }}
+                  centerOffset={{ x: 0, y: -10 }}
+                  pointerLength={5}
+                  cornerRadius={4}
+                  flyoutPadding={{ top: 5, bottom: 5, left: 8, right: 8 }}
+                />
+              }
+            />
+          </VictoryGroup>
+        </VictoryChart>
       </ScrollView>
 
       {/* Legend */}
@@ -167,89 +169,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     marginBottom: SPACING.md,
-  },
-  chartContainer: {
-    flexDirection: 'row',
-    paddingVertical: SPACING.md,
-  },
-  yAxisContainer: {
-    justifyContent: 'space-between',
-    height: 200,
-    marginRight: SPACING.sm,
-  },
-  yAxisLabel: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    color: COLORS.text.secondary,
-  },
-  chartArea: {
-    position: 'relative',
-  },
-  gridLines: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 200,
-    justifyContent: 'space-between',
-  },
-  gridLine: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    opacity: 0.3,
-  },
-  barsContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 200,
-    gap: 24,
-  },
-  barGroup: {
-    alignItems: 'center',
-    position: 'relative',
-  },
-  barsWrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 200,
-  },
-  barContainer: {
-    justifyContent: 'flex-end',
-    height: 200,
-  },
-  bar: {
-    borderRadius: 4,
-  },
-  incomeBar: {
-    backgroundColor: COLORS.income,
-  },
-  expenseBar: {
-    backgroundColor: COLORS.expense,
-  },
-  tooltip: {
-    position: 'absolute',
-    left: -10,
-    backgroundColor: COLORS.text.primary,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: LAYOUT.borderRadius.sm,
-    minWidth: 100,
-    alignItems: 'center',
-    zIndex: 1000,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  tooltipText: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    color: COLORS.text.inverse,
-    fontWeight: TYPOGRAPHY.fontWeight.semibold,
-  },
-  monthLabel: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    color: COLORS.text.secondary,
-    marginTop: SPACING.xs,
   },
   legend: {
     flexDirection: 'row',
