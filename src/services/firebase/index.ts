@@ -27,6 +27,7 @@ export {
   updateTransactionInFirestore,
   deleteTransactionFromFirestore,
   clearAllTransactionsFromFirestore,
+  subscribeToTransactions,
 } from './transactions';
 
 // Type exports

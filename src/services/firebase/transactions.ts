@@ -8,6 +8,7 @@ import {
   updateDoc,
   query,
   orderBy,
+  onSnapshot,
   Timestamp,
   QuerySnapshot,
   DocumentData,
@@ -47,15 +48,29 @@ const toFirebaseTransaction = (transaction: Transaction): FirebaseTransaction =>
  * @returns Transaction Local transaction object
  */
 const fromFirebaseTransaction = (data: DocumentData): Transaction => {
+  // Helper function to safely convert timestamp or string to ISO string
+  const toISOString = (field: any): string => {
+    if (!field) {
+      return new Date().toISOString(); // Fallback to current time
+    }
+    if (typeof field === 'string') {
+      return field; // Already an ISO string
+    }
+    if (field.toDate && typeof field.toDate === 'function') {
+      return field.toDate().toISOString(); // Firestore Timestamp
+    }
+    return new Date().toISOString(); // Fallback
+  };
+
   return {
     id: data.id,
     amount: data.amount,
     category: data.category,
     description: data.description,
     type: data.type,
-    date: data.date.toDate().toISOString(),
-    createdAt: data.createdAt.toDate().toISOString(),
-    updatedAt: data.updatedAt.toDate().toISOString(),
+    date: toISOString(data.date),
+    createdAt: toISOString(data.createdAt),
+    updatedAt: toISOString(data.updatedAt),
   };
 };
 
@@ -116,6 +131,39 @@ export const getTransactionsFromFirestore = async (
     console.error('[Firestore] Error retrieving transactions:', error);
     throw error;
   }
+};
+
+/**
+ * Subscribe to real-time updates for all transactions for a user
+ * 
+ * @param userId User's unique identifier
+ * @param callback Function to call with updated transactions
+ * @returns Unsubscribe function to stop listening
+ */
+export const subscribeToTransactions = (
+  userId: string,
+  callback: (transactions: Transaction[]) => void
+): (() => void) => {
+  const transactionsRef = collection(db, 'users', userId, 'transactions');
+  const q = query(transactionsRef, orderBy('date', 'desc'));
+
+  const unsubscribe = onSnapshot(
+    q,
+    (querySnapshot) => {
+      const transactions: Transaction[] = querySnapshot.docs.map((doc) =>
+        fromFirebaseTransaction(doc.data())
+      );
+      console.log('[Firestore] Real-time update:', transactions.length, 'transactions');
+      callback(transactions);
+    },
+    (error) => {
+      console.error('[Firestore] Error in real-time listener:', error);
+      // Error is logged but we rely on Firestore's automatic retry
+      // Stale cache data will continue to be served
+    }
+  );
+
+  return unsubscribe;
 };
 
 /**
